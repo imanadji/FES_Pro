@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Evaluasi Jabatan FES - Iman N Bajuasijadji</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- jsPDF & AutoTable -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <!-- SheetJS (Excel) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Lock Screen / Password Authorization Overlay (Aturan Bebas Alert) -->
+    <div id="lock-screen" class="fixed inset-0 z-50 bg-gradient-to-br from-slate-950 via-blue-950 to-slate-950 flex flex-col items-center justify-center p-4">
+        <div class="max-w-md w-full bg-white rounded-2xl shadow-2xl p-8 border border-slate-200 animate-in fade-in zoom-in-95 duration-200">
+            <div class="flex flex-col items-center mb-6">
+                <div class="p-3.5 bg-blue-600 rounded-2xl text-white shadow-md mb-4 animate-pulse">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                    </svg>
+                </div>
+                <h2 class="text-xl font-bold text-slate-900">Otorisasi Akses</h2>
+                <p class="text-xs text-slate-500 text-center mt-1">Sistem dilindungi. Silakan masukkan password otorisasi tahunan Anda untuk membuka aplikasi.</p>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Password Otorisasi</label>
+                    <input type="password" id="authPassword" placeholder="Masukkan password" class="w-full border border-slate-300 rounded-lg p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition shadow-sm text-center font-mono tracking-widest">
+                </div>
+                <div id="lock-error-msg" class="text-xs font-bold text-red-600 text-center hidden">
+                    Password salah atau tidak valid! Silakan periksa kembali.
+                </div>
+                <button onclick="verifyAuthPassword()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg shadow-md transition flex items-center justify-center gap-2 text-sm">
+                    Masuk ke Aplikasi
+                </button>
+            </div>
+            <div class="mt-8 text-center text-[10px] text-slate-400 border-t border-slate-100 pt-4">
+                <p class="font-semibold text-slate-500">FES Job Evaluator Pro</p>
+                <p>Dikembangkan secara khusus oleh Iman N Bajuasijadji</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header / Navbar Statis (Sticky & Fixed at top) -->
+    <header class="sticky top-0 z-40 bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white shadow-md border-b border-blue-900 backdrop-blur">
+        <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="p-2 bg-blue-600 rounded-lg shadow-inner">
+                    <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold tracking-tight">FES Job Evaluator Pro</h1>
+                    <p class="text-[10px] text-blue-300 font-medium">Sistem Penentuan Struktur & Skala Upah Sesuai Permenaker No. 1/2017</p>
+                </div>
+            </div>
+            <div class="text-right flex items-center gap-3">
+                <span class="inline-block bg-blue-900/60 border border-blue-700/50 rounded-full px-3 py-1 text-[11px] font-semibold text-blue-200">
+                    Pengembang: <span class="text-white font-bold">Iman N Bajuasijadji</span>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 sm:px-6 lg:px-8">
+        
+        <!-- Navigation Tabs -->
+        <div class="flex border-b border-slate-200 mb-6 overflow-x-auto bg-white rounded-t-xl shadow-sm p-1 gap-2">
+            <button onclick="switchTab('tab-profile')" id="btn-tab-profile" class="tab-btn flex items-center gap-2 py-3 px-5 text-sm font-semibold rounded-lg text-blue-600 bg-blue-50 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                Profil & Setup
+            </button>
+            <button onclick="switchTab('tab-reference')" id="btn-tab-reference" class="tab-btn flex items-center gap-2 py-3 px-5 text-sm font-semibold rounded-lg text-slate-600 hover:bg-slate-100 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                Matriks Kamus FES
+            </button>
+            <button onclick="switchTab('tab-calc')" id="btn-tab-calc" class="tab-btn flex items-center gap-2 py-3 px-5 text-sm font-semibold rounded-lg text-slate-600 hover:bg-slate-100 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 11h.01M12 7h.01M9 11h.01M12 14h.01M15 11h.01M15 7h.01M3 12a9 9 0 1118 0 9 9 0 01-18 0z"></path></svg>
+                Kalkulator Evaluasi
+            </button>
+            <button onclick="switchTab('tab-reports')" id="btn-tab-reports" class="tab-btn flex items-center gap-2 py-3 px-5 text-sm font-semibold rounded-lg text-slate-600 hover:bg-slate-100 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 12v-6m-9-3H9m12 0h-3.18a8.217 8.217 0 00-3.18-3.18V7H14.18a8.217 8.217 0 00-3.18 3.18H7.82A8.217 8.217 0 004.64 13.41L3 17h18l-1.64-3.59z"></path></svg>
+                Kompilasi & Laporan
+            </button>
+        </div>
+
+        <!-- ================= TAB: PROFILE ================= -->
+        <div id="tab-profile" class="tab-content block">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 md:p-8">
+                <div class="max-w-2xl">
+                    <h2 class="text-xl font-bold text-slate-900 mb-2">Profil Perusahaan & Inisiasi Evaluasi</h2>
+                    <p class="text-slate-500 text-sm mb-6">Sebelum memulai analisis, silakan lengkapi identitas perusahaan dan tim evaluator di bawah ini untuk menghasilkan output dokumen yang valid.</p>
+                    
+                    <div class="space-y-6">
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1">Nama Perusahaan / Organisasi</label>
+                            <input type="text" id="companyName" placeholder="Contoh: PT Sumber Makmur Sentosa" class="w-full border border-slate-300 rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-blue-500 transition shadow-sm">
+                        </div>
+                        
+                        <!-- Multi-Evaluator Form (Up to 5) -->
+                        <div class="bg-slate-50 p-5 rounded-lg border border-slate-200 space-y-3">
+                            <label class="block text-sm font-bold text-slate-800">Daftar Tim Evaluator (Maksimal 5 Nama)</label>
+                            <p class="text-xs text-slate-500">Nama-nama ini akan tersemat dalam lembar laporan, ekspor PDF, serta berkas kerja Excel.</p>
+                            
+                            <div id="evaluator-inputs-container" class="space-y-2">
+                                <!-- Dynamic dynamic inputs generated in JS -->
+                            </div>
+                            
+                            <button type="button" id="btn-add-evaluator" onclick="addEvaluatorInput()" class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-800 transition mt-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                                Tambah Evaluator Baru
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 p-4 bg-blue-50 rounded-lg border border-blue-100 flex items-start gap-3">
+                        <svg class="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <div class="text-xs text-blue-800 space-y-1">
+                            <p class="font-semibold">Petunjuk Penggunaan Aplikasi Sesuai Standardisasi:</p>
+                            <p>1. Isi nama perusahaan di atas.</p>
+                            <p>2. Pelajari parameter evaluasi pada tab <strong>Matriks Kamus FES</strong> yang diadaptasi langsung dari Lampiran Permenaker No 1/2017.</p>
+                            <p>3. Masuk ke menu <strong>Kalkulator Evaluasi</strong> untuk menghitung poin per jabatan lalu simpan hasilnya.</p>
+                            <p>4. Tinjau, cetak, atau unduh seluruh berkas melalui tab <strong>Kompilasi & Laporan</strong>.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TAB: REFERENCE MATRIX ================= -->
+        <div id="tab-reference" class="tab-content hidden">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 md:p-8">
+                <h2 class="text-xl font-bold text-slate-900 mb-2">Matriks Klasifikasi & Kamus FES (Permenaker RI No. 1/2017)</h2>
+                <p class="text-slate-500 text-sm mb-6">Gunakan tabel rujukan interaktif di bawah ini untuk meninjau pembagian poin, parameter kualitatif, serta sub-faktor di setiap komponen sistem FES.</p>
+
+                <div class="space-y-6" id="matrix-factors-accordion">
+                    <!-- Dynamic Matrix Accordion populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TAB: CALCULATOR ================= -->
+        <div id="tab-calc" class="tab-content hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                
+                <!-- Left Column: Input Form -->
+                <div class="lg:col-span-7 bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                    <h2 class="text-xl font-bold text-slate-900 mb-2">Kalkulator Evaluasi FES</h2>
+                    <p class="text-slate-500 text-sm mb-6">Pilih tingkat level performa kualitatif yang paling sesuai untuk posisi jabatan yang sedang Anda evaluasi saat ini dengan membaca deskripsi subfaktor di bawah setiap faktor.</p>
+                    
+                    <div class="mb-6 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Nama Jabatan yang Dievaluasi</label>
+                        <input type="text" id="jobName" placeholder="Contoh: Supervisor Finansial & Akuntansi" class="w-full border border-slate-300 rounded-lg p-2.5 bg-white font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 transition shadow-inner">
+                    </div>
+
+                    <!-- Progress Indicator -->
+                    <div class="mb-6">
+                        <div class="flex justify-between text-xs font-bold text-slate-500 mb-1.5">
+                            <span>PROGRESS EVALUASI</span>
+                            <span id="progress-percent">0/8 FAKTOR</span>
+                        </div>
+                        <div class="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
+                            <div id="progress-bar" class="bg-blue-600 h-full w-0 transition-all duration-300"></div>
+                        </div>
+                    </div>
+
+                    <div id="calc-factors" class="space-y-6">
+                        <!-- Dynamic Factors Selection list in JS with inline subfactor descriptions -->
+                    </div>
+
+                    <div class="mt-8 pt-6 border-t border-slate-100 flex flex-col sm:flex-row gap-3">
+                        <button onclick="saveCurrentJobEvaluation()" class="flex-grow bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+                            Simpan Hasil Evaluasi Jabatan
+                        </button>
+                        <button onclick="clearCalculatorForm()" class="px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg shadow-sm transition flex items-center justify-center gap-2" title="Reset Form Evaluasi Saat Ini">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 15H19M9 5a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                            Reset Kalkulator
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Column: Live Descriptive Panel / Result Indicator -->
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="bg-gradient-to-br from-blue-900 to-slate-900 text-white rounded-xl shadow-lg p-6 sticky top-24 border border-blue-950">
+                        <h3 class="text-sm font-bold uppercase tracking-widest text-blue-300 mb-1">Akumulasi Hasil</h3>
+                        <p class="text-xs text-slate-400 mb-4">Total poin yang terakumulasi secara real-time (Maksimum 1000 Poin)</p>
+                        
+                        <div class="flex items-baseline mb-4">
+                            <span id="live-total-points" class="text-5xl font-extrabold text-white tracking-tight">0</span>
+                            <span class="text-blue-300 ml-2 font-semibold">/ 1000 poin</span>
+                        </div>
+
+                        <div id="live-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-blue-800 text-blue-100 border border-blue-700 mb-6">
+                            Poin Belum Mencukupi
+                        </div>
+
+                        <div class="border-t border-blue-800/60 pt-4 space-y-3 text-xs text-slate-300">
+                            <div class="flex justify-between">
+                                <span>Jabatan:</span>
+                                <span id="preview-job-name" class="font-semibold text-white">Belum ditentukan</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Perusahaan:</span>
+                                <span id="preview-company-name" class="font-semibold text-white">Belum ditentukan</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 sticky top-[380px]">
+                        <h3 class="text-sm font-bold uppercase text-slate-500 tracking-wider mb-2 flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Penjelasan Kriteria Level Aktif
+                        </h3>
+                        <div id="live-narrative-explanation" class="text-slate-600 text-sm leading-relaxed whitespace-pre-line bg-slate-50 p-4 rounded-lg border border-slate-100 italic min-h-[120px]">
+                            Silakan pilih opsi level pada faktor untuk melihat deskripsi naratif di sini.
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ================= TAB: COMPILATION & REPORTS ================= -->
+        <div id="tab-reports" class="tab-content hidden space-y-8">
+            
+            <!-- Database Grid -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 md:p-8">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">Database & Kompilasi Jabatan</h2>
+                        <p class="text-slate-500 text-sm">Berikut adalah seluruh hasil analisis pekerjaan yang telah dievaluasi dan disimpan.</p>
+                    </div>
+                    <button onclick="confirmClearAll()" class="px-4 py-2 bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 rounded-lg text-xs font-bold transition flex items-center gap-1">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        Hapus Semua Data
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto rounded-lg border border-slate-200">
+                    <table class="w-full text-left border-collapse" id="databaseTable">
+                        <thead>
+                            <tr class="bg-slate-100 text-xs font-bold text-slate-600 uppercase tracking-wider border-b border-slate-200">
+                                <th class="p-4">No.</th>
+                                <th class="p-4">Perusahaan</th>
+                                <th class="p-4">Nama Jabatan</th>
+                                <th class="p-4">Rincian Nilai Poin per Subfaktor (F1 s/d F8)</th>
+                                <th class="p-4 text-center">Total Poin</th>
+                                <th class="p-4 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="databaseBody" class="text-sm divide-y divide-slate-200">
+                            <!-- Populated dynamically by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Pre-export Interactive Mockup Report -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 md:p-8">
+                <h2 class="text-xl font-bold text-slate-900 mb-2">Review Laporan Kerja Terkumpul</h2>
+                <p class="text-slate-500 text-sm mb-6">Pratinjau tampilan dokumen laporan resmi sebelum disimpan atau diunduh.</p>
+
+                <!-- Mockup Report Box simulating real outputs -->
+                <div class="border-2 border-slate-200 rounded-xl p-6 md:p-10 bg-white max-w-4xl mx-auto shadow-inner" id="previewReportBox">
+                    <div class="border-b-4 border-slate-900 pb-5 mb-6">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 id="report-company-header" class="text-2xl font-black uppercase text-slate-900">PT CONTOH PERUSAHAAN INDONESIA</h3>
+                                <p class="text-sm text-slate-500 font-medium">Sistem Evaluasi Jabatan Terpadu - Format Poin Faktor Permenaker RI No. 1/2017</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="bg-slate-100 px-3 py-1 rounded border text-xs font-bold text-slate-700">DOKUMEN INTERN</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 mb-8 text-xs text-slate-700">
+                        <div>
+                            <span class="block text-slate-400 uppercase font-bold tracking-wider">Disusun Oleh (Tim Evaluator):</span>
+                            <span id="report-evaluators" class="text-sm font-bold text-slate-900">Iman N Bajuasijadji</span>
+                        </div>
+                        <div>
+                            <span class="block text-slate-400 uppercase font-bold tracking-wider">Tanggal Cetak:</span>
+                            <span id="report-date" class="text-sm font-bold text-slate-900">Selasa, 9 Juni 2026</span>
+                        </div>
+                    </div>
+
+                    <h4 class="text-sm font-extrabold text-slate-900 mb-3 border-b pb-1">Tabel Klasifikasi & Distribusi Poin Seluruh Jabatan (Maksimal 1000 Poin)</h4>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left border-collapse border border-slate-300">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-700 font-bold border-b border-slate-300 text-center">
+                                    <th class="p-2 border border-slate-300 text-left">Jabatan</th>
+                                    <th class="p-2 border border-slate-300">Pengetahuan (F1)</th>
+                                    <th class="p-2 border border-slate-300">Pengalaman (F2)</th>
+                                    <th class="p-2 border border-slate-300">Fisik (F3)</th>
+                                    <th class="p-2 border border-slate-300">Mental (F4)</th>
+                                    <th class="p-2 border border-slate-300">Peraturan (F5)</th>
+                                    <th class="p-2 border border-slate-300">Keuangan (F6)</th>
+                                    <th class="p-2 border border-slate-300">Kondisi Kerja (F7)</th>
+                                    <th class="p-2 border border-slate-300">Bahaya (F8)</th>
+                                    <th class="p-2 border border-slate-300 font-extrabold">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mockupTableBody">
+                                <!-- Populated dynamically by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="mt-8 pt-4 border-t border-slate-200 flex justify-between items-center text-[10px] text-slate-400 font-semibold uppercase tracking-widest">
+                        <span>Laporan Evaluasi Jabatan Permenaker</span>
+                        <span id="mockup-verifier-signature">Diverifikasi oleh: Iman N Bajuasijadji</span>
+                    </div>
+                </div>
+
+                <!-- Export Actions -->
+                <div class="mt-8 flex flex-col sm:flex-row justify-center gap-4">
+                    <button onclick="downloadPDF()" class="flex items-center justify-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg shadow-sm transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        Ekspor & Download PDF
+                    </button>
+                    <button onclick="downloadExcel()" class="flex items-center justify-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow-sm transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                        Ekspor & Download Excel (.xlsx)
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Custom Dialog / Message Box (Aturan Bebas Alert) -->
+    <div id="custom-confirm-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 hidden">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 max-w-md w-full p-6 m-4 animate-in fade-in zoom-in-95 duration-200">
+            <h3 class="text-lg font-bold text-slate-900 mb-2">Konfirmasi Tindakan</h3>
+            <p id="custom-confirm-text" class="text-sm text-slate-600 mb-6">Apakah Anda yakin ingin melakukan tindakan ini?</p>
+            <div class="flex justify-end gap-3">
+                <button id="custom-confirm-cancel" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-bold transition">Batal</button>
+                <button id="custom-confirm-ok" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-bold transition">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Alert / Toast Box -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 border-t border-slate-800 text-slate-400 py-6 mt-12 text-center text-xs">
+        <div class="max-w-7xl mx-auto px-4">
+            <p class="font-semibold text-slate-300">Sistem Evaluasi Jabatan Factor Evaluation System (FES) - Profesional Dashboard</p>
+            <p class="mt-1">Copyright © 2026. Dikembangkan secara khusus oleh <span class="text-blue-400 font-bold">Iman N Bajuasijadji</span>.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Global Data Matrix for FES based on Permenaker No 1/2017
+        const FES_DATA_SOURCE = [
+            {
+                id: "f1",
+                category: "Keahlian",
+                name: "Faktor 1: Pengetahuan (Knowledge Required)",
+                desc: "Tingkat pendidikan minimal yang secara objektif dibutuhkan oleh posisi jabatan untuk melakukan fungsi operasional standar.",
+                levels: {
+                    "Tingkat 1 (10 Poin)": { val: 10, narrative: "Memerlukan pendidikan dasar setara lulusan Sekolah Dasar (SD)." },
+                    "Tingkat 2 (30 Poin)": { val: 30, narrative: "Memerlukan pendidikan umum setara lulusan Sekolah Menengah Pertama (SMP)." },
+                    "Tingkat 3 (60 Poin)": { val: 60, narrative: "Memerlukan pengetahuan umum setara lulusan Sekolah Menengah Atas (SMA) atau Kejuruan (SMK)." },
+                    "Tingkat 4 (90 Poin)": { val: 90, narrative: "Membutuhkan keahlian teknis operasional setara lulusan Diploma (D1 s/d D3)." },
+                    "Tingkat 5 (120 Poin)": { val: 120, narrative: "Membutuhkan pengetahuan ilmiah profesional setara lulusan Sarjana (S1) dengan landasan teori metodologi kuat." }
+                }
+            },
+            {
+                id: "f2",
+                category: "Keahlian",
+                name: "Faktor 2: Pengalaman (Experience)",
+                desc: "Jangka waktu minimum praktik kerja nyata di lapangan untuk mengaplikasikan ilmu pengetahuan secara andal harian.",
+                levels: {
+                    "Tingkat 1 (0 Poin)": { val: 0, narrative: "Tidak membutuhkan pengalaman khusus, hanya memerlukan masa orientasi kerja kurang dari 1 tahun." },
+                    "Tingkat 2 (20 Poin)": { val: 20, narrative: "Memerlukan pengalaman penugasan dasar sejenis selama jangka waktu 1 tahun sampai dengan 2 tahun." },
+                    "Tingkat 3 (60 Poin)": { val: 60, narrative: "Memerlukan pengalaman kerja taktis fungsional selama jangka waktu 3 tahun sampai dengan 6 tahun." },
+                    "Tingkat 4 (130 Poin)": { val: 130, narrative: "Memerlukan kematangan fungsional dan pengalaman analitis mendalam selama jangka waktu 7 tahun sampai dengan 10 tahun." },
+                    "Tingkat 5 (180 Poin)": { val: 180, narrative: "Membutuhkan rekam jejak kepemimpinan manajerial atau kepakaran operasional tingkat lanjut selama lebih dari 10 tahun." }
+                }
+            },
+            {
+                id: "f3",
+                category: "Usaha",
+                name: "Faktor 3: Fisik (Physical Effort)",
+                desc: "Seberapa tinggi pekerja mengalami kelelahan fisik (banyak menggunakan tenaga fisik) ketika melakukan pekerjaannya.",
+                levels: {
+                    "Tingkat 1 (10 Poin)": { val: 10, narrative: "Beban fisik sangat rendah. Dominan aktivitas sedenter (duduk bekerja di meja komputer)." },
+                    "Tingkat 2 (10 Poin)": { val: 10, narrative: "Beban fisik ringan. Berdiri, berjalan kasual sesekali di lingkungan kantor administrasi." },
+                    "Tingkat 3 (20 Poin)": { val: 20, narrative: "Beban fisik sedang. Berdiri lama atau mengangkat material ringan-sedang secara berulang." },
+                    "Tingkat 4 (30 Poin)": { val: 30, narrative: "Beban fisik tinggi. Memerlukan aktivitas lapangan ekstensif atau pengoperasian konstan alat berat divisi." },
+                    "Tingkat 5 (40 Poin)": { val: 40, narrative: "Beban fisik sangat tinggi. Penugasan menguras tenaga fisik ekstrem yang berisiko memicu kelelahan tinggi harian." }
+                }
+            },
+            {
+                id: "f4",
+                category: "Usaha",
+                name: "Faktor 4: Mental (Mental Effort)",
+                desc: "Seberapa tinggi pekerja mengalami kelelahan mental atau keharusan fokus kognitif ketika melakukan pekerjaannya.",
+                levels: {
+                    "Tingkat 1 (10 Poin)": { val: 10, narrative: "Tuntutan mental sangat rendah. Siklus tugas sangat pendek, sejenis, dan berulang." },
+                    "Tingkat 2 (20 Poin)": { val: 20, narrative: "Tuntutan mental normal. Memerlukan sedikit konsentrasi pemantauan tugas rutin." },
+                    "Tingkat 3 (40 Poin)": { val: 40, narrative: "Tuntutan mental sedang. Menuntut konsentrasi visual berkelanjutan untuk analisis data akurat." },
+                    "Tingkat 4 (60 Poin)": { val: 60, narrative: "Tuntutan mental tinggi. Mengalami beban kerja kognitif berat di bawah tenggat waktu divisi ketat." },
+                    "Tingkat 5 (80 Poin)": { val: 80, narrative: "Tuntutan mental ekstrem. Menuntut pemecahan isu kritis serta konsentrasi mental taktis puncak berkelanjutan." }
+                }
+            },
+            {
+                id: "f5",
+                category: "Tanggung Jawab",
+                name: "Faktor 5: Tanggung Jawab atas Peraturan (Rules/Policy Responsibility)",
+                desc: "Kewenangan dalam membuat keputusan atau ketentuan fungsional sesuai dengan lingkup bidang tugasnya.",
+                levels: {
+                    "Tingkat 1 (20 Poin)": { val: 20, narrative: "Hanya menjalankan peraturan baku. Tidak memiliki wewenang memutus revisi kebijakan." },
+                    "Tingkat 2 (40 Poin)": { val: 40, narrative: "Kewenangan sangat terbatas pada lingkup kecil tim kerja sendiri di bawah pengawasan ketat." },
+                    "Tingkat 3 (120 Poin)": { val: 120, narrative: "Membuat keputusan operasional taktis departemen selevel Kepala Seksi / Supervisor." },
+                    "Tingkat 4 (160 Poin)": { val: 160, narrative: "Mengesahkan rumusan kebijakan operasional divisi besar selevel Kepala Bagian / Manager." },
+                    "Tingkat 5 (240 Poin)": { val: 240, narrative: "Otoritas tertinggi korporasi untuk merancang visi taktis, sistem organisasi fundamental, dan peraturan makro." }
+                }
+            },
+            {
+                id: "f6",
+                category: "Tanggung Jawab",
+                name: "Faktor 6: Tanggung Jawab atas Keuangan (Financial Responsibility)",
+                desc: "Kewenangan dan kendali pengawasan langsung terhadap alokasi, penggunaan, serta otorisasi anggaran keuangan.",
+                levels: {
+                    "Tingkat 1 (0 Poin)": { val: 0, narrative: "Tidak memiliki tanggung jawab atau wewenang atas alokasi dana keuangan apa pun." },
+                    "Tingkat 2 (40 Poin)": { val: 40, narrative: "Mengelola anggaran belanja operasional mikro harian dengan batas persetujuan nilai nominal kecil." },
+                    "Tingkat 3 (120 Poin)": { val: 120, narrative: "Mengontrol realisasi kepatuhan anggaran taktis departemen selevel Kepala Unit Kerja." },
+                    "Tingkat 4 (160 Poin)": { val: 160, narrative: "Menyetujui dan merancang alokasi portofolio keuangan unit bisnis besar selevel Division Head." },
+                    "Tingkat 5 (240 Poin)": { val: 240, narrative: "Otoritas finansial tertinggi korporasi dalam otorisasi modal, neraca keuangan besar, atau kas makro." }
+                }
+            },
+            {
+                id: "f7",
+                category: "Lingkungan Kerja",
+                name: "Faktor 7: Kondisi Kerja (Working Conditions)",
+                desc: "Tingkat kenyamanan fisik lingkungan kerja tempat pegawai menyelesaikan tanggung jawab jabatan.",
+                levels: {
+                    "Tingkat 1 (0 Poin)": { val: 0, narrative: "Kondisi kerja sangat nyaman. Bekerja di ruang kantor tertutup ber-AC yang bersih, tenang, dan higienis." },
+                    "Tingkat 2 (10 Poin)": { val: 10, narrative: "Kondisi kerja normal nyaman. Sesekali turun ke area gudang penyimpanan atau lingkungan pabrik standar." },
+                    "Tingkat 3 (20 Poin)": { val: 20, narrative: "Kondisi kerja sedang. Sering terpapar kebisingan mesin, getaran alat kerja, atau suhu udara luar ruangan." },
+                    "Tingkat 4 (30 Poin)": { val: 30, narrative: "Kondisi kurang nyaman. Bekerja harian di lantai produksi pabrik berdebu, asap gas non-toksik, atau suhu panas harian." },
+                    "Tingkat 5 (40 Poin)": { val: 40, narrative: "Kondisi kerja sangat tidak nyaman. Bekerja di lapangan terbuka terekspos cuaca ekstrem atau risiko kotor konstan." }
+                }
+            },
+            {
+                id: "f8",
+                category: "Lingkungan Kerja",
+                name: "Faktor 8: Bahaya (Hazards)",
+                desc: "Tingkat risiko kecelakaan kerja atau penularan penyakit yang kemungkinan dihadapi oleh pekerja.",
+                levels: {
+                    "Tingkat 1 (0 Poin)": { val: 0, narrative: "Risiko bahaya fisik hampir nihil. Penugasan administrasi dalam ruang kerja yang terkontrol aman." },
+                    "Tingkat 2 (10 Poin)": { val: 10, narrative: "Risiko bahaya sangat rendah. Luka gores, lecet, terkilir ringan yang dapat ditangani kotak P3K umum." },
+                    "Tingkat 3 (20 Poin)": { val: 20, narrative: "Risiko bahaya sedang. Risiko cidera fisik yang memerlukan bantuan medis profesional." },
+                    "Tingkat 4 (40 Poin)": { val: 40, narrative: "Risiko bahaya tinggi. Risiko patah tulang, paparan gas kimia korosif, atau kecacatan fisik." },
+                    "Tingkat 5 (60 Poin)": { val: 60, narrative: "Risiko bahaya ekstrim / fatal. Risiko fatalitas tinggi akibat sengatan listrik tegangan tinggi, area bertekanan ekstrem, atau konstruksi tinggi." }
+                }
+            }
+        ];
+
+        // Global State
+        let currentEvaluation = {
+            company: "",
+            evaluator: "Iman N Bajuasijadji",
+            jobName: "",
+            scores: {}
+        };
+
+        let database = [];
+        let evaluators = ["Iman N Bajuasijadji"]; // Default initializer
+
+        // App Initialization
+        window.onload = function() {
+            // Force Lock Screen to trigger on every fresh page load/refresh
+            const lockScreen = document.getElementById('lock-screen');
+            lockScreen.classList.remove('hidden');
+            document.getElementById('authPassword').focus();
+
+            // Keyboard enter listener for password authorization field
+            document.getElementById('authPassword').addEventListener('keyup', function(event) {
+                if (event.key === 'Enter') {
+                    verifyAuthPassword();
+                }
+            });
+
+            // Load saved database from localStorage
+            const savedData = localStorage.getItem('fes_pro_database');
+            if (savedData) {
+                database = JSON.parse(savedData);
+            }
+
+            // Load saved evaluators list from localStorage
+            const savedEvaluators = localStorage.getItem('fes_pro_evaluators');
+            if (savedEvaluators) {
+                try {
+                    evaluators = JSON.parse(savedEvaluators);
+                } catch (e) {
+                    evaluators = ["Iman N Bajuasijadji"];
+                }
+            }
+            
+            // Render UI Elements
+            renderEvaluatorInputs();
+            renderMatrixAccordion();
+            renderCalculatorForm();
+            renderTable();
+            updateLivePreview();
+            
+            // Set default date in Report Tab Mockup
+            const dateObj = new Date();
+            const formatOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('report-date').innerText = dateObj.toLocaleDateString('id-ID', formatOptions);
+
+            // Set default Company Name if exist in profile input
+            const lastCompany = localStorage.getItem('fes_pro_last_company');
+            if (lastCompany) {
+                document.getElementById('companyName').value = lastCompany;
+                currentEvaluation.company = lastCompany;
+                updateLivePreview();
+            }
+
+            // Sync Company Name events
+            document.getElementById('companyName').addEventListener('input', function(e) {
+                currentEvaluation.company = e.target.value;
+                localStorage.setItem('fes_pro_last_company', e.target.value);
+                updateLivePreview();
+            });
+
+            document.getElementById('jobName').addEventListener('input', function(e) {
+                currentEvaluation.jobName = e.target.value;
+                updateLivePreview();
+            });
+        };
+
+        // Verify Dynamic Yearly Authorization Password (Transient Verification)
+        function verifyAuthPassword() {
+            const pwdInput = document.getElementById('authPassword').value.trim();
+            const d = new Date();
+            // Get full 4-digit year representation
+            const y = d.getFullYear().toString();
+            const correctPwd = 'FES-' + y;
+
+            if (pwdInput === correctPwd) {
+                // Remove lock screen overlay (session state is not saved, so refresh forces relock)
+                document.getElementById('lock-screen').classList.add('hidden');
+                showToast("Otorisasi berhasil! Selamat bekerja di aplikasi.", "success");
+            } else {
+                const errorMsg = document.getElementById('lock-error-msg');
+                errorMsg.classList.remove('hidden');
+                showToast("Otorisasi gagal. Password salah.", "error");
+                // Clear input
+                document.getElementById('authPassword').value = '';
+                document.getElementById('authPassword').focus();
+            }
+        }
+
+        // Custom Toast Helper (Aturan Bebas Alert)
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const bgClass = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600';
+            toast.className = `text-white px-4 py-3 rounded-lg shadow-lg text-xs font-bold transition duration-300 flex items-center gap-2 transform translate-y-5 opacity-0 ${bgClass}`;
+            toast.innerHTML = `
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span>${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Trigger animation
+            setTimeout(() => {
+                toast.classList.remove('translate-y-5', 'opacity-0');
+            }, 10);
+            
+            // Dismiss toast after 3 seconds
+            setTimeout(() => {
+                toast.classList.add('translate-y-5', 'opacity-0');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3000);
+        }
+
+        // Custom Confirmation Modal Helper (Aturan Bebas Alert)
+        function showCustomConfirm(text, onConfirm) {
+            const modal = document.getElementById('custom-confirm-modal');
+            const confirmText = document.getElementById('custom-confirm-text');
+            const btnOk = document.getElementById('custom-confirm-ok');
+            const btnCancel = document.getElementById('custom-confirm-cancel');
+            
+            confirmText.innerText = text;
+            modal.classList.remove('hidden');
+            
+            const handleConfirm = () => {
+                modal.classList.add('hidden');
+                cleanupListeners();
+                onConfirm();
+            };
+            
+            const handleCancel = () => {
+                modal.classList.add('hidden');
+                cleanupListeners();
+            };
+            
+            const cleanupListeners = () => {
+                btnOk.removeEventListener('click', handleConfirm);
+                btnCancel.removeEventListener('click', handleCancel);
+            };
+            
+            btnOk.addEventListener('click', handleConfirm);
+            btnCancel.addEventListener('click', handleCancel);
+        }
+
+        // Render Multi-Evaluator Inputs list
+        function renderEvaluatorInputs() {
+            const container = document.getElementById('evaluator-inputs-container');
+            container.innerHTML = '';
+            
+            evaluators.forEach((name, idx) => {
+                container.innerHTML += `
+                    <div class="flex items-center gap-2 animate-in fade-in slide-in-from-top-1 duration-200">
+                        <span class="text-xs font-bold text-slate-400 w-6">${idx + 1}.</span>
+                        <input type="text" value="${name}" oninput="updateEvaluatorName(${idx}, this.value)" placeholder="Ketik nama pemeriksa..." class="w-full border border-slate-300 rounded-lg p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 transition shadow-sm">
+                        ${evaluators.length > 1 ? `
+                            <button type="button" onclick="removeEvaluatorInput(${idx})" class="p-2 text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 rounded-lg transition" title="Hapus">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+            });
+            
+            // Toggle Add Button visibility
+            const addBtn = document.getElementById('btn-add-evaluator');
+            if (evaluators.length >= 5) {
+                addBtn.classList.add('hidden');
+            } else {
+                addBtn.classList.remove('hidden');
+            }
+            
+            // Sync current state
+            currentEvaluation.evaluator = evaluators.filter(name => name.trim() !== '').join(", ");
+            localStorage.setItem('fes_pro_evaluators', JSON.stringify(evaluators));
+        }
+
+        function addEvaluatorInput() {
+            if (evaluators.length < 5) {
+                evaluators.push('');
+                renderEvaluatorInputs();
+            } else {
+                showToast("Maksimal 5 nama evaluator dapat dimasukkan.", "error");
+            }
+        }
+
+        function removeEvaluatorInput(idx) {
+            if (evaluators.length > 1) {
+                evaluators.splice(idx, 1);
+                renderEvaluatorInputs();
+                updateLivePreview();
+                showToast("Evaluator berhasil dihapus.");
+            }
+        }
+
+        function updateEvaluatorName(idx, value) {
+            evaluators[idx] = value;
+            currentEvaluation.evaluator = evaluators.filter(name => name.trim() !== '').join(", ");
+            localStorage.setItem('fes_pro_evaluators', JSON.stringify(evaluators));
+            updateLivePreview();
+        }
+
+        // Clear and reset the current Calculator Form
+        function clearCalculatorForm() {
+            document.getElementById('jobName').value = '';
+            currentEvaluation.jobName = '';
+            currentEvaluation.scores = {};
+            
+            FES_DATA_SOURCE.forEach(f => {
+                document.getElementById(`calc-${f.id}`).value = -1;
+            });
+            
+            document.getElementById('live-narrative-explanation').innerText = "Silakan pilih opsi level pada faktor untuk melihat deskripsi naratif di sini.";
+            updateLivePreview();
+            showToast("Formulir kalkulator dibersihkan untuk jabatan baru.", "success");
+        }
+
+        // Navigation Switch tabs
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('block');
+            });
+            document.getElementById(tabId).classList.remove('hidden');
+            document.getElementById(tabId).classList.add('block');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('text-blue-600', 'bg-blue-50');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+            });
+            document.getElementById('btn-' + tabId).classList.add('text-blue-600', 'bg-blue-50');
+            document.getElementById('btn-' + tabId).classList.remove('text-slate-600', 'hover:bg-slate-100');
+        }
+
+        // Render Accordion Matrix on reference Tab
+        function renderMatrixAccordion() {
+            const accordionContainer = document.getElementById('matrix-factors-accordion');
+            accordionContainer.innerHTML = '';
+
+            FES_DATA_SOURCE.forEach((factor, index) => {
+                let levelsHtml = '';
+                for (const [lvlName, lvlObj] of Object.entries(factor.levels)) {
+                    levelsHtml += `
+                        <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg hover:border-blue-300 transition">
+                            <div class="flex justify-between items-center border-b border-slate-200 pb-2 mb-2">
+                                <span class="font-bold text-slate-800 text-sm">${lvlName}</span>
+                                <span class="bg-blue-100 text-blue-700 font-extrabold text-xs px-2.5 py-1 rounded-full">${lvlObj.val} Poin</span>
+                            </div>
+                            <p class="text-xs text-slate-600 leading-relaxed">${lvlObj.narrative}</p>
+                        </div>
+                    `;
+                }
+
+                accordionContainer.innerHTML += `
+                    <div class="border border-slate-200 rounded-xl overflow-hidden bg-slate-50 shadow-sm">
+                        <button onclick="toggleAccordion('acc-${factor.id}')" class="w-full flex justify-between items-center p-4 bg-white hover:bg-slate-50 transition text-left focus:outline-none">
+                            <div>
+                                <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
+                                    <span class="bg-slate-100 text-slate-600 text-[10px] px-2 py-1 rounded border font-bold">F${index+1}</span>
+                                    <span class="text-xs bg-blue-50 text-blue-800 border border-blue-200 rounded px-1.5 font-bold">${factor.category}</span>
+                                    ${factor.name}
+                                </h3>
+                                <p class="text-xs text-slate-500 mt-1">${factor.desc.substring(0, 100)}...</p>
+                            </div>
+                            <svg id="icon-acc-${factor.id}" class="w-5 h-5 text-slate-400 transform transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </button>
+                        <div id="acc-${factor.id}" class="hidden p-5 bg-white border-t border-slate-150 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <div class="md:col-span-2 lg:col-span-3 pb-3 border-b border-dashed border-slate-200">
+                                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">Definisi Faktor</span>
+                                <p class="text-sm text-slate-600 leading-relaxed">${factor.desc}</p>
+                            </div>
+                            ${levelsHtml}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function toggleAccordion(accId) {
+            const content = document.getElementById(accId);
+            const icon = document.getElementById('icon-' + accId);
+            if (content.classList.contains('hidden')) {
+                content.classList.remove('hidden');
+                icon.classList.add('rotate-180');
+            } else {
+                content.classList.add('hidden');
+                icon.classList.remove('rotate-180');
+            }
+        }
+
+        // Render Factor Fields inside Calculator tab with integrated inline subfactor card selector
+        function renderCalculatorForm() {
+            const calcContainer = document.getElementById('calc-factors');
+            calcContainer.innerHTML = '';
+
+            FES_DATA_SOURCE.forEach((factor, index) => {
+                let optionsHtml = `<option value="-1" data-narrative="Silakan pilih opsi level pada faktor untuk melihat deskripsi naratif di sini.">-- Pilih Level Parameter --</option>`;
+                let subfactorCardsHtml = '';
+                
+                for (const [lvlName, lvlObj] of Object.entries(factor.levels)) {
+                    optionsHtml += `<option value="${lvlObj.val}" data-narrative="${lvlObj.narrative}">${lvlName}</option>`;
+                    
+                    // Build highly informative definition card layout for each subfactor
+                    subfactorCardsHtml += `
+                        <div onclick="selectLevelCard('${factor.id}', ${lvlObj.val}, '${lvlObj.narrative.replace(/'/g, "\\'")}')" 
+                             id="card-${factor.id}-${lvlObj.val}" 
+                             data-value="${lvlObj.val}"
+                             class="subfactor-card card-${factor.id} border border-slate-200 bg-slate-50 hover:bg-slate-100 hover:border-blue-300 p-3 rounded-lg cursor-pointer transition text-left">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <span class="text-xs font-bold text-slate-800">${lvlName}</span>
+                                <span class="text-xs font-extrabold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-100">${lvlObj.val} Poin</span>
+                            </div>
+                            <p class="text-[11px] text-slate-600 leading-relaxed">${lvlObj.narrative}</p>
+                        </div>
+                    `;
+                }
+
+                calcContainer.innerHTML += `
+                    <div class="bg-slate-50 p-5 border border-slate-200 rounded-xl shadow-sm space-y-3">
+                        <label class="block text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                            <span class="bg-blue-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded">F${index+1}</span>
+                            <span class="text-xs bg-blue-100 text-blue-800 border border-blue-200 rounded px-1.5 font-bold">${factor.category}</span>
+                            ${factor.name}
+                        </label>
+                        <p class="text-xs text-slate-500 italic border-b border-slate-200 pb-2">${factor.desc}</p>
+                        
+                        <!-- Traditional Select Dropdown (Synced with Cards) -->
+                        <div>
+                            <select id="calc-${factor.id}" onchange="onFactorSelectChange('${factor.id}')" class="w-full border border-slate-300 bg-white rounded-lg p-2.5 text-xs font-semibold focus:ring-2 focus:ring-blue-500 transition shadow-sm">
+                                ${optionsHtml}
+                            </select>
+                        </div>
+
+                        <!-- Subfactor Definition Interactive Cards list -->
+                        <div class="space-y-2 mt-3">
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Panduan Detail Subfaktor (Klik Untuk Memilih):</span>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-60 overflow-y-auto pr-1">
+                                ${subfactorCardsHtml}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // Select level via clicking subfactor cards
+        function selectLevelCard(factorId, value, narrative) {
+            const selectElement = document.getElementById(`calc-${factorId}`);
+            selectElement.value = value;
+            
+            // Save state
+            currentEvaluation.scores[factorId] = value;
+
+            // Render live narrative explanation panel
+            document.getElementById('live-narrative-explanation').innerText = narrative;
+
+            // Update scores calculations & graphics
+            updateLivePreview();
+        }
+
+        // Handle Factor Select Event from Select Dropdown
+        function onFactorSelectChange(factorId) {
+            const selectElement = document.getElementById(`calc-${factorId}`);
+            const selectedOption = selectElement.options[selectElement.selectedIndex];
+            const val = parseInt(selectedOption.value);
+            const narrative = selectedOption.getAttribute('data-narrative');
+
+            if (val === -1) {
+                delete currentEvaluation.scores[factorId];
+            } else {
+                currentEvaluation.scores[factorId] = val;
+            }
+
+            // Render live narrative explanation panel
+            document.getElementById('live-narrative-explanation').innerText = narrative;
+
+            // Update scores calculations & graphics
+            updateLivePreview();
+        }
+
+        // Real-time recalculation, badges, state indicator
+        function updateLivePreview() {
+            let total = 0;
+            let answeredCount = 0;
+
+            FES_DATA_SOURCE.forEach(factor => {
+                const val = currentEvaluation.scores[factor.id];
+                if (val !== undefined) {
+                    total += val;
+                    answeredCount++;
+                }
+
+                // Update styling of interactive subfactor cards dynamically to highlight active state
+                const cards = document.querySelectorAll(`.card-${factor.id}`);
+                cards.forEach(card => {
+                    const cardVal = parseInt(card.getAttribute('data-value'));
+                    if (cardVal === val && val !== undefined) {
+                        card.classList.add('border-blue-500', 'bg-blue-50/50', 'ring-2', 'ring-blue-400/20');
+                        card.classList.remove('border-slate-200', 'bg-slate-50');
+                    } else {
+                        card.classList.remove('border-blue-500', 'bg-blue-50/50', 'ring-2', 'ring-blue-400/20');
+                        card.classList.add('border-slate-200', 'bg-slate-50');
+                    }
+                });
+            });
+
+            // Update Pointers
+            document.getElementById('live-total-points').innerText = total;
+            document.getElementById('progress-percent').innerText = `${answeredCount}/${FES_DATA_SOURCE.length} FAKTOR`;
+            
+            // Adjust progress bar
+            const percentWidth = Math.round((answeredCount / FES_DATA_SOURCE.length) * 100);
+            document.getElementById('progress-bar').style.width = `${percentWidth}%`;
+
+            // Adjust Live Badges based on point brackets (NMTA standard max 1000 points)
+            const badge = document.getElementById('live-badge');
+            if (answeredCount === 0) {
+                badge.innerText = "Belum Terisi";
+                badge.className = "inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-700 border border-slate-300 mb-6";
+            } else if (total < 250) {
+                badge.innerText = "Grade Rendah (Fungsional Dasar / OB / Satpam / Supir)";
+                badge.className = "inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700 border border-amber-300 mb-6";
+            } else if (total < 600) {
+                badge.innerText = "Grade Menengah (Penyelia / Staf Ahli / Kasir / Asisten)";
+                badge.className = "inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700 border border-blue-300 mb-6";
+            } else {
+                badge.innerText = "Grade Tinggi (Manajerial / Kepala Bidang / General Manager)";
+                badge.className = "inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-700 border border-green-300 mb-6";
+            }
+
+            // Sync Preview Sidebar Texts
+            const companyInputVal = document.getElementById('companyName').value.trim();
+            const jobInputVal = document.getElementById('jobName').value.trim();
+
+            document.getElementById('preview-job-name').innerText = jobInputVal || "Belum ditentukan";
+            document.getElementById('preview-company-name').innerText = companyInputVal || "PT Contoh Perusahaan";
+
+            // Sync Header in Mockup Report on Report tab
+            document.getElementById('report-company-header').innerText = companyInputVal ? companyInputVal.toUpperCase() : "PT CONTOH PERUSAHAAN INDONESIA";
+
+            // Sync Evaluator list to mockup
+            const cleanEvaluators = evaluators.filter(name => name.trim() !== '').join(", ") || "Iman N Bajuasijadji";
+            document.getElementById('report-evaluators').innerText = cleanEvaluators;
+            document.getElementById('mockup-verifier-signature').innerText = "Diverifikasi oleh: " + cleanEvaluators;
+        }
+
+        // Save Current Evaluation to LocalStorage
+        function saveCurrentJobEvaluation() {
+            const compName = document.getElementById('companyName').value.trim();
+            const jobName = document.getElementById('jobName').value.trim();
+
+            if (!compName) {
+                showToast("Harap isi Nama Perusahaan terlebih dahulu di Tab 'Profil & Setup'.", "error");
+                switchTab('tab-profile');
+                return;
+            }
+            if (!jobName) {
+                showToast("Harap isi Nama Jabatan sebelum menyimpan.", "error");
+                document.getElementById('jobName').focus();
+                return;
+            }
+
+            // Verify if all factors are evaluated
+            let complete = true;
+            FES_DATA_SOURCE.forEach(f => {
+                if (currentEvaluation.scores[f.id] === undefined) {
+                    complete = false;
+                }
+            });
+
+            if (!complete) {
+                showCustomConfirm("Beberapa faktor FES belum diisi. Tetap simpan hasil evaluasi saat ini?", () => {
+                    executeSaveEvaluation(compName, jobName);
+                });
+            } else {
+                executeSaveEvaluation(compName, jobName);
+            }
+        }
+
+        function executeSaveEvaluation(compName, jobName) {
+            const total = FES_DATA_SOURCE.reduce((acc, f) => acc + (currentEvaluation.scores[f.id] || 0), 0);
+
+            const newRecord = {
+                id: Date.now().toString(),
+                company: compName,
+                evaluator: evaluators.filter(name => name.trim() !== '').join(", ") || "Iman N Bajuasijadji",
+                jobName: jobName,
+                scores: { ...currentEvaluation.scores },
+                total: total
+            };
+
+            database.push(newRecord);
+            localStorage.setItem('fes_pro_database', JSON.stringify(database));
+
+            // Reset Form fields
+            document.getElementById('jobName').value = '';
+            currentEvaluation.jobName = '';
+            currentEvaluation.scores = {};
+            
+            // Reset Select Dropdowns and clear card styles
+            FES_DATA_SOURCE.forEach(f => {
+                document.getElementById(`calc-${f.id}`).value = -1;
+            });
+
+            updateLivePreview();
+            renderTable();
+
+            showToast("Hasil evaluasi berhasil disimpan ke Database!");
+            switchTab('tab-reports');
+        }
+
+        // Render Database Table & Report Mockup
+        function renderTable() {
+            const dbBody = document.getElementById('databaseBody');
+            const mockupBody = document.getElementById('mockupTableBody');
+            dbBody.innerHTML = '';
+            mockupBody.innerHTML = '';
+
+            if (database.length === 0) {
+                dbBody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="p-8 text-center text-slate-400 italic">Belum ada data evaluasi jabatan yang tersimpan.</td>
+                    </tr>
+                `;
+                mockupBody.innerHTML = `
+                    <tr>
+                        <td colspan="10" class="p-4 text-center text-slate-400 italic">Belum ada data untuk ditampilkan.</td>
+                    </tr>
+                `;
+                return;
+            }
+
+            database.forEach((item, index) => {
+                // Formatting factor scores for table cell
+                let scoresDetail = [];
+                FES_DATA_SOURCE.forEach(f => {
+                    const score = item.scores[f.id] !== undefined ? item.scores[f.id] : 0;
+                    scoresDetail.push(`<span class="inline-block bg-slate-100 border border-slate-200 rounded px-1 text-[10px] font-bold text-slate-600 m-0.5">F${f.id.replace('f','')}:${score}</span>`);
+                });
+
+                // Database Grid row
+                dbBody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="p-4 font-semibold text-slate-500">${index + 1}</td>
+                        <td class="p-4 font-bold text-slate-800">${item.company}</td>
+                        <td class="p-4 font-semibold text-blue-600">${item.jobName}</td>
+                        <td class="p-4 leading-normal max-w-xs md:max-w-md">${scoresDetail.join(' ')}</td>
+                        <td class="p-4 text-center font-black text-slate-900">${item.total}</td>
+                        <td class="p-4 text-center">
+                            <button onclick="confirmDeleteRecord('${item.id}')" class="p-1.5 text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 rounded-md transition" title="Hapus">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+
+                // Mockup Report table row (showing all 8 subfactors dynamically)
+                mockupBody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition border-b border-slate-200 text-slate-800 text-center">
+                        <td class="p-2 border border-slate-300 font-bold text-left">${item.jobName}</td>
+                        <td class="p-2 border border-slate-300">${item.scores['f1'] !== undefined ? item.scores['f1'] : 0}</td>
+                        <td class="p-2 border border-slate-300">${item.scores['f2'] !== undefined ? item.scores['f2'] : 0}</td>
+                        <td class="p-2 border border-slate-300">${item.scores['f3'] !== undefined ? item.scores['f3'] : 0}</td>
+                        <td class="p-2 border border-slate-300">${item.scores['f4'] !== undefined ? item.scores['f4'] : 0}</td>
+                        <td class="p-2 border border-slate-300">${item.scores['f5'] !== undefined ? item.scores['f5'] : 0}</td>
+                        <td class="p-2 border border-slate-300">${item.scores['f6'] !== undefined ? item.scores['f6'] : 0}</td>
+                        <td class="p-2 border border-slate-300">${item.scores['f7'] || 0}</td>
+                        <td class="p-2 border border-slate-300">${item.scores['f8'] || 0}</td>
+                        <td class="p-2 border border-slate-300 font-extrabold bg-slate-100">${item.total}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // Custom individual delete prompt
+        function confirmDeleteRecord(recordId) {
+            showCustomConfirm("Apakah Anda yakin ingin menghapus hasil evaluasi jabatan ini dari riwayat?", () => {
+                database = database.filter(item => item.id !== recordId);
+                localStorage.setItem('fes_pro_database', JSON.stringify(database));
+                renderTable();
+                showToast("Evaluasi jabatan berhasil dihapus.", "success");
+            });
+        }
+
+        // Custom clear all prompt
+        function confirmClearAll() {
+            showCustomConfirm("PERINGATAN! Tindakan ini akan menghapus semua riwayat dan data evaluasi yang tersimpan secara permanen. Lanjutkan?", () => {
+                database = [];
+                localStorage.removeItem('fes_pro_database');
+                renderTable();
+                showToast("Database evaluasi telah dikosongkan.", "success");
+            });
+        }
+
+        // Export data to PDF format (Professional Styling - Landscape format)
+        function downloadPDF() {
+            if (database.length === 0) {
+                showToast("Tidak ada data evaluasi jabatan yang dapat diekspor ke PDF.", "error");
+                return;
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('landscape');
+            const compName = document.getElementById('companyName').value.trim() || "PT CONTOH PERUSAHAAN";
+            const teamNames = evaluators.filter(n => n.trim() !== '').join(", ") || "Iman N Bajuasijadji";
+
+            // Add Header Title
+            doc.setFont("Helvetica", "bold");
+            doc.setFontSize(16);
+            doc.text(`LAPORAN HASIL EVALUASI JABATAN (METODE POIN FAKTOR)`, 14, 15);
+            doc.setFontSize(11);
+            doc.setFont("Helvetica", "normal");
+            doc.text(`Perusahaan/Organisasi: ${compName}`, 14, 21);
+            doc.text(`Daftar Skor Parameter Berdasarkan Permenaker No. 1 Tahun 2017`, 14, 26);
+            
+            // Compile autoTable data
+            const tableHeaders = [
+                ["No", "Nama Jabatan", "Pengetahuan (F1)", "Pengalaman (F2)", "Fisik (F3)", "Mental (F4)", "Peraturan (F5)", "Keuangan (F6)", "Kondisi Kerja (F7)", "Bahaya (F8)", "Total Poin"]
+            ];
+
+            const tableRows = database.map((item, index) => [
+                index + 1,
+                item.jobName,
+                item.scores['f1'] !== undefined ? item.scores['f1'] : 0,
+                item.scores['f2'] !== undefined ? item.scores['f2'] : 0,
+                item.scores['f3'] !== undefined ? item.scores['f3'] : 0,
+                item.scores['f4'] !== undefined ? item.scores['f4'] : 0,
+                item.scores['f5'] !== undefined ? item.scores['f5'] : 0,
+                item.scores['f6'] !== undefined ? item.scores['f6'] : 0,
+                item.scores['f7'] !== undefined ? item.scores['f7'] : 0,
+                item.scores['f8'] !== undefined ? item.scores['f8'] : 0,
+                item.total
+            ]);
+
+            doc.autoTable({
+                head: tableHeaders,
+                body: tableRows,
+                startY: 32,
+                theme: 'striped',
+                headStyles: { fillColor: [15, 23, 42], halign: 'center' },
+                columnStyles: {
+                    0: { width: '5%', halign: 'center' },
+                    1: { width: '25%', fontStyle: 'bold' },
+                    2: { halign: 'center', width: '8%' },
+                    3: { halign: 'center', width: '8%' },
+                    4: { halign: 'center', width: '8%' },
+                    5: { halign: 'center', width: '8%' },
+                    6: { halign: 'center', width: '8%' },
+                    7: { halign: 'center', width: '8%' },
+                    8: { halign: 'center', width: '8%' },
+                    9: { halign: 'center', width: '8%' },
+                    10: { fontStyle: 'bold', halign: 'center', fillColor: [241, 245, 249], width: '11%' }
+                }
+            });
+
+            // Footer Signature section
+            const finalY = doc.previousAutoTable.finalY + 15;
+            doc.setFontSize(10);
+            doc.text("Disetujui oleh,", 200, finalY);
+            doc.text("Tim Evaluator Utama:", 200, finalY + 5);
+            doc.setFont("Helvetica", "bold");
+            
+            // Limit output text width on signature
+            const splitNames = doc.splitTextToSize(teamNames, 70);
+            doc.text(splitNames, 200, finalY + 15);
+
+            doc.save(`Laporan_FES_Evaluasi_Jabatan_${compName.replace(/\s+/g, '_')}.pdf`);
+            showToast("Laporan PDF berhasil diunduh.");
+        }
+
+        // Export data to Real Excel file using SheetJS (xlsx)
+        function downloadExcel() {
+            if (database.length === 0) {
+                showToast("Tidak ada data evaluasi jabatan yang dapat diekspor ke Excel.", "error");
+                return;
+            }
+
+            const compName = document.getElementById('companyName').value.trim() || "PT CONTOH PERUSAHAAN";
+            const teamNames = evaluators.filter(n => n.trim() !== '').join(", ") || "Iman N Bajuasijadji";
+
+            // Prepare headers & data arrays
+            const headers = [
+                ["LAPORAN EVALUASI JABATAN (METODE POIN FAKTOR)"],
+                [`Perusahaan / Organisasi: ${compName}`],
+                [`Daftar Skor Parameter Berdasarkan Permenaker No. 1 Tahun 2017`],
+                [`Tim Evaluator Sidang: ${teamNames}`],
+                [`Pengembang Sistem Utama: Iman N Bajuasijadji`],
+                [],
+                ["No.", "Perusahaan", "Nama Jabatan", "F1: Pengetahuan", "F2: Pengalaman", "F3: Fisik", "F4: Mental", "F5: Peraturan", "F6: Keuangan", "F7: Kondisi Kerja", "F8: Bahaya", "Total Poin"]
+            ];
+
+            const rows = database.map((item, index) => [
+                index + 1,
+                item.company,
+                item.jobName,
+                item.scores['f1'] !== undefined ? item.scores['f1'] : 0,
+                item.scores['f2'] !== undefined ? item.scores['f2'] : 0,
+                item.scores['f3'] !== undefined ? item.scores['f3'] : 0,
+                item.scores['f4'] !== undefined ? item.scores['f4'] : 0,
+                item.scores['f5'] !== undefined ? item.scores['f5'] : 0,
+                item.scores['f6'] !== undefined ? item.scores['f6'] : 0,
+                item.scores['f7'] !== undefined ? item.scores['f7'] : 0,
+                item.scores['f8'] !== undefined ? item.scores['f8'] : 0,
+                item.total
+            ]);
+
+            const fullSheetData = [...headers, ...rows];
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(fullSheetData);
+
+            XLSX.utils.book_append_sheet(wb, ws, "Database FES");
+            XLSX.writeFile(wb, `Evaluasi_FES_${compName.replace(/\s+/g, '_')}.xlsx`);
+            showToast("Berkas Excel berhasil diunduh.");
+        }
+    </script>
+</body>
+</html>
